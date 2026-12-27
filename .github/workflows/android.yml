@@ -62,6 +62,16 @@ jobs:
       - name: Generate aboutLibraries.json
         run: ./gradlew exportLibraryDefinitions
 
+      - name: Build debug APK
+        run: ./gradlew androidApp:assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SimpMusic-debug
+          path: androidApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
       - name: Build release APK
         run: ./gradlew androidApp:assembleRelease
 
@@ -133,6 +143,16 @@ jobs:
 
       - name: Generate aboutLibraries.json
         run: ./gradlew exportLibraryDefinitions
+
+      - name: Build vivo debug APK
+        run: ./gradlew vivoAndroidApp:assembleDebug
+
+      - name: Upload vivo debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SimpMusic-vivo-debug
+          path: vivoAndroidApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
 
       - name: Build vivo release APK
         run: ./gradlew vivoAndroidApp:assembleRelease

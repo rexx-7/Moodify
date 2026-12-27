@@ -55,9 +55,14 @@ jobs:
 
       - name: Update environment variables
         env:
-          BASE_64_SIGNING_KEY: ${{ secrets.BASE_64_SIGNING_KEY }}
-        run:
-          echo $BASE_64_SIGNING_KEY | base64 -d > simpmusic.jks
+          BASE_64_SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -z "$BASE_64_SIGNING_KEY" ]; then
+            echo "::error::SIGNING_KEY secret is missing or empty"
+            exit 1
+          fi
+          printf '%s' "$BASE_64_SIGNING_KEY" | base64 --decode > simpmusic.jks
+          test -s simpmusic.jks
 
       - name: Update build product flavor
         run: |
@@ -117,9 +122,14 @@ jobs:
 
       - name: Update environment variables
         env:
-          BASE_64_SIGNING_KEY: ${{ secrets.BASE_64_SIGNING_KEY }}
-        run:
-          echo $BASE_64_SIGNING_KEY | base64 -d > simpmusic.jks
+          BASE_64_SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -z "$BASE_64_SIGNING_KEY" ]; then
+            echo "::error::SIGNING_KEY secret is missing or empty"
+            exit 1
+          fi
+          printf '%s' "$BASE_64_SIGNING_KEY" | base64 --decode > simpmusic.jks
+          test -s simpmusic.jks
 
       - name: Update build product flavor
         run: |
@@ -159,9 +169,14 @@ jobs:
 
       - name: Update environment variables
         env:
-          BASE_64_SIGNING_KEY: ${{ secrets.BASE_64_SIGNING_KEY }}
-        run:
-          echo $BASE_64_SIGNING_KEY | base64 -d > simpmusic.jks
+          BASE_64_SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -z "$BASE_64_SIGNING_KEY" ]; then
+            echo "::error::SIGNING_KEY secret is missing or empty"
+            exit 1
+          fi
+          printf '%s' "$BASE_64_SIGNING_KEY" | base64 --decode > simpmusic.jks
+          test -s simpmusic.jks
 
       - name: Update build product flavor
         run: |

@@ -177,7 +177,8 @@ object IosBackgroundWork {
                 .onFailure { Logger.e(TAG, "Release check failed: ${it.message}") }
         }
         val dataStore = getKoin().get<DataStoreManager>()
-        if (dataStore.blogNotificationEnabled.first() == DataStoreManager.TRUE &&
+        if (false &&
+            dataStore.blogNotificationEnabled.first() == DataStoreManager.TRUE &&
             now - defaults.doubleForKey(BLOG_KEY).toLong() >= BLOG_EVERY_MS
         ) {
             runCatching { checkBlog() }

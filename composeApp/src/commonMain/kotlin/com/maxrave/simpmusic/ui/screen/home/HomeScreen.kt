@@ -1,3 +1,4 @@
+// Modified for Moodify, December 2026.
 /*
  * SimpMusic - https://github.com/maxrave-dev/SimpMusic
  * Copyright (C) 2023-present maxrave-dev and contributors
@@ -533,52 +534,8 @@ fun HomeScreen(
 //        )
 //    }
 
-    if (showReviewDialog) {
-        ReviewDialog(
-            onDismissRequest = {
-                sharedViewModel.onDoneReview(
-                    isDismissOnly = true,
-                )
-                showReviewDialog = false
-            },
-            onDoneReview = {
-                sharedViewModel.onDoneReview(
-                    isDismissOnly = false,
-                )
-                showReviewDialog = false
-            },
-        )
-    }
 
-    if (showFootgunsDialog) {
-        FootgunsStarDialog(
-            onDismissRequest = {
-                // "Later" advances OPEN_APP_TIME, the same way the review and share-lyrics dialogs do.
-                // Home's launch effect runs again every time Home re-enters composition, reading the
-                // stored count; leaving it untouched kept the milestone condition true, so the prompt
-                // came back on every return to Home until the app was restarted.
-                showFootgunsDialog = false
-                sharedViewModel.onDoneReview(isDismissOnly = true)
-            },
-            onDoneStar = {
-                sharedViewModel.putString(FOOTGUNS_STAR_KEY, "true")
-                showFootgunsDialog = false
-            },
-        )
-    }
 
-    if (showBlogPromoDialog) {
-        BlogPromoDialog(
-            onDismissRequest = {
-                sharedViewModel.putString(BLOG_PROMO_KEY, "true")
-                showBlogPromoDialog = false
-            },
-            onVisitBlog = {
-                sharedViewModel.putString(BLOG_PROMO_KEY, "true")
-                showBlogPromoDialog = false
-            },
-        )
-    }
 
     if (showRequestShareLyricsPermissions) {
         ShareSavedLyricsDialog(
@@ -1291,15 +1248,6 @@ private fun HomeAccountButton(
                 onClick = {
                     menuOpen = false
                     navController.navigate(NotificationDestination)
-                },
-            )
-            // Where YouTube Music keeps it too: profile picture > Help & feedback.
-            DropdownMenuItem(
-                text = { Text(stringResource(Res.string.help_and_feedback), style = typo().bodyMedium) },
-                leadingIcon = { Icon(SimpIcons.Help, contentDescription = null) },
-                onClick = {
-                    menuOpen = false
-                    showHelp = true
                 },
             )
             if (!signedIn) {

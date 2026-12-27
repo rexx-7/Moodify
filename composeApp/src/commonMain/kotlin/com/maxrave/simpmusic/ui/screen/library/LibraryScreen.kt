@@ -1,3 +1,4 @@
+// Modified for Moodify, December 2026.
 /*
  * SimpMusic - https://github.com/maxrave-dev/SimpMusic
  * Copyright (C) 2023-present maxrave-dev and contributors
@@ -560,7 +561,7 @@ fun LibraryScreen(
         ) {
             LibraryChipType.entries.forEach { type ->
                 // Mix for you left this row for a tab of its own.
-                if (type == LibraryChipType.YOUTUBE_MIX_FOR_YOU) {
+                if (type == LibraryChipType.YOUTUBE_MIX_FOR_YOU || type == LibraryChipType.CHART) {
                     return@forEach
                 }
                 if (type == LibraryChipType.YOUTUBE_MUSIC_PLAYLIST && !loggedIn) {

@@ -1,3 +1,4 @@
+// Modified for Moodify, December 2026.
 /*
  * SimpMusic - https://github.com/maxrave-dev/SimpMusic
  * Copyright (C) 2023-present maxrave-dev and contributors
@@ -80,6 +81,7 @@ fun PromoBanner(
     onClose: () -> Unit,
     onFailed: () -> Unit,
 ) {
+    return // Moodify: remote promotions are turned off.
     Dialog(
         // Only the X closes it.
         onDismissRequest = {},

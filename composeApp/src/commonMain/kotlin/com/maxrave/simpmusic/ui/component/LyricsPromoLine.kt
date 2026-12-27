@@ -1,3 +1,4 @@
+// Modified for Moodify, December 2026.
 /*
  * SimpMusic - https://github.com/maxrave-dev/SimpMusic
  * Copyright (C) 2023-present maxrave-dev and contributors
@@ -79,6 +80,7 @@ fun LyricsPromoLine(
     height: Dp = 48.dp,
     sharedViewModel: SharedViewModel = koinInject(),
 ) {
+    return // Moodify: remote promotions are turned off.
     val promos by remember(sharedViewModel) { sharedViewModel.cachedLyricsPromos() }
         .collectAsStateWithLifecycle(emptyList())
     // Followed, not read once: the line can be on two pages at once (the Apple Music lyrics tab stays

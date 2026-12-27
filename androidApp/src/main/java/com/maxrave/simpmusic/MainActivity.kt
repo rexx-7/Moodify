@@ -250,7 +250,7 @@ class MainActivity : AppCompatActivity() {
         )
         lifecycleScope.launch {
             dataStoreManager.blogNotificationEnabled.collect { enabled ->
-                if (enabled == DataStoreManager.TRUE) {
+                if (false) {
                     val rssRequest =
                         PeriodicWorkRequestBuilder<RssFeedNotifyWork>(
                             24L,

@@ -1,3 +1,4 @@
+// Modified for Moodify, December 2026.
 /*
  * SimpMusic - https://github.com/maxrave-dev/SimpMusic
  * Copyright (C) 2023-present maxrave-dev and contributors
@@ -35,7 +36,7 @@ import java.io.File
 
 private const val TAG = "ShareImage"
 private const val MIME_PNG = "image/png"
-private const val ALBUM = "SimpMusic"
+private const val ALBUM = "Moodify"
 
 actual suspend fun saveImageToDevice(
     bytes: ByteArray,

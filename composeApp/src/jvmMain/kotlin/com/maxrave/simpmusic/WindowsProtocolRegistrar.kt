@@ -1,3 +1,4 @@
+// Modified for Moodify, December 2026.
 /*
  * SimpMusic - https://github.com/maxrave-dev/SimpMusic
  * Copyright (C) 2023-present maxrave-dev and contributors
@@ -81,8 +82,8 @@ object WindowsProtocolRegistrar {
             }
 
             ProtocolRegistrationDecision.REGISTER -> {
-                register(SCHEME, "URL:SimpMusic Protocol", exePath)
-                register(LASTFM_SCHEME, "URL:SimpMusic Last.fm Callback", exePath)
+                register(SCHEME, "URL:Moodify Protocol", exePath)
+                register(LASTFM_SCHEME, "URL:Moodify Last.fm Callback", exePath)
             }
         }
     }
@@ -196,7 +197,7 @@ object WindowsProtocolRegistrar {
 
         if (appDir != null) {
             val exeFile =
-                listOf("SimpMusic.exe", "simpmusic.exe")
+                listOf("Moodify.exe", "simpmusic.exe")
                     .map { java.io.File(appDir, it) }
                     .firstOrNull { it.exists() }
             if (exeFile != null) {

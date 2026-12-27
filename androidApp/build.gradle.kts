@@ -1,3 +1,4 @@
+// Modified for Moodify, December 2026.
 import java.util.Properties
 
 val isFullBuild: Boolean =
@@ -22,7 +23,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.maxrave.simpmusic"
+        applicationId = "com.moodify.app"
         minSdk = 26
         targetSdk = 36
         versionCode =

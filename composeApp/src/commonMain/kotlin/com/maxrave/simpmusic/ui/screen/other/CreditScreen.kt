@@ -1,3 +1,4 @@
+// Modified for Moodify, December 2026.
 /*
  * SimpMusic - https://github.com/maxrave-dev/SimpMusic
  * Copyright (C) 2023-present maxrave-dev and contributors
@@ -129,12 +130,12 @@ fun CreditScreen(
 
         // Developer - clickable, opens dev blog
         Text(
-            text = stringResource(Res.string.maxrave_dev),
+            text = "Based on SimpMusic by maxrave-dev - https://github.com/maxrave-dev/SimpMusic",
             style = typo().bodyMedium,
             textDecoration = TextDecoration.Underline,
             modifier =
                 Modifier.clickable {
-                    openUrl("https://maxrave.dev")
+                    openUrl("https://github.com/maxrave-dev/SimpMusic")
                 },
         )
 

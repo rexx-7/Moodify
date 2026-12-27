@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified for Moodify -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <path android:fillColor="#FFFFFF" android:pathData="M25.440,48.560a2.720,2.720 0,0 1,5.440 0v10.880a2.720,2.720 0,0 1,-5.440 0z"/>
+  <path android:fillColor="#FFFFFF" android:pathData="M34.960,41.760a2.720,2.720 0,0 1,5.440 0v24.480a2.720,2.720 0,0 1,-5.440 0z"/>
+  <path android:fillColor="#FFFFFF" android:pathData="M45.840,34.960a2.720,2.720 0,0 1,5.440 0v38.080a2.720,2.720 0,0 1,-5.440 0z"/>
+  <path android:fillColor="#FFFFFF" android:pathData="M56.720,34.960a2.720,2.720 0,0 1,5.440 0v38.080a2.720,2.720 0,0 1,-5.440 0z"/>
+  <path android:fillColor="#FFFFFF" android:pathData="M67.600,41.760a2.720,2.720 0,0 1,5.440 0v24.480a2.720,2.720 0,0 1,-5.440 0z"/>
+  <path android:fillColor="#FFFFFF" android:pathData="M77.120,48.560a2.720,2.720 0,0 1,5.440 0v10.880a2.720,2.720 0,0 1,-5.440 0z"/>
+</vector>

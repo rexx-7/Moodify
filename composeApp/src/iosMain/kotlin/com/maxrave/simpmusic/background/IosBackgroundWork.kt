@@ -1,3 +1,4 @@
+// Modified for Moodify, December 2026.
 /*
  * SimpMusic - https://github.com/maxrave-dev/SimpMusic
  * Copyright (C) 2023-present maxrave-dev and contributors
@@ -299,7 +300,7 @@ object IosBackgroundWork {
         val commonRepository = getKoin().get<CommonRepository>()
         val xml =
             HttpClient(getEngine()).use { client ->
-                client.get(FEED_URL) { header("User-Agent", "SimpMusic") }.bodyAsText()
+                client.get(FEED_URL) { header("User-Agent", "Moodify") }.bodyAsText()
             }
         val nowMillis = nowMs()
         val seenSlugs = HashSet<String>()

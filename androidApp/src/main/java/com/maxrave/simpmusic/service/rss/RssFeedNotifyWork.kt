@@ -1,3 +1,4 @@
+// Modified for Moodify, December 2026.
 /*
  * SimpMusic - https://github.com/maxrave-dev/SimpMusic
  * Copyright (C) 2023-present maxrave-dev and contributors
@@ -118,7 +119,7 @@ class RssFeedNotifyWork(
                 socketTimeoutMillis = 15_000
             }
         }.use { client ->
-            client.get(urlStr) { header(HttpHeaders.UserAgent, "SimpMusic") }.bodyAsText()
+            client.get(urlStr) { header(HttpHeaders.UserAgent, "Moodify") }.bodyAsText()
         }
 
     private fun parseRss(xml: String): List<RssItem> {

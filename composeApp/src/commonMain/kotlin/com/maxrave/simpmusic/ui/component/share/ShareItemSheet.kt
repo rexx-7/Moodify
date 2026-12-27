@@ -1,3 +1,4 @@
+// Modified for Moodify, December 2026.
 /*
  * SimpMusic - https://github.com/maxrave-dev/SimpMusic
  * Copyright (C) 2023-present maxrave-dev and contributors
@@ -118,7 +119,7 @@ fun ShareItemSheet(
     ShareImageSheet(
         title = stringResource(Res.string.share_as_image),
         seedColor = seedColor,
-        fileNamePrefix = "SimpMusic_share",
+        fileNamePrefix = "Moodify_share",
         onDismiss = onDismiss,
         belowImage = { content ->
             ShareLyricsPalette(

@@ -1,3 +1,4 @@
+// Modified for Moodify, December 2026.
 /*
  * SimpMusic - https://github.com/maxrave-dev/SimpMusic
  * Copyright (C) 2023-present maxrave-dev and contributors
@@ -1028,6 +1029,59 @@ fun SettingScreen(
                         )
                     }
                     SettingGroup(title = stringResource(Res.string.user_interface)) {
+                        // Moodify theme presets: each one sets a seed colour and a theme mode together.
+                        val themePresets =
+                            listOf(
+                                Triple("Moodify Classic", null, DataStoreManager.THEME_MODE_DARK),
+                                Triple("Ocean", "FF0EA5E9", DataStoreManager.THEME_MODE_DARK),
+                                Triple("Forest", "FF22C55E", DataStoreManager.THEME_MODE_DARK),
+                                Triple("Sunset", "FFF97316", DataStoreManager.THEME_MODE_DARK),
+                                Triple("Rose", "FFEC4899", DataStoreManager.THEME_MODE_DARK),
+                                Triple("Crimson", "FFEF4444", DataStoreManager.THEME_MODE_DARK),
+                                Triple("Gold", "FFEAB308", DataStoreManager.THEME_MODE_DARK),
+                                Triple("Midnight Purple", "FF8B5CF6", DataStoreManager.THEME_MODE_AMOLED),
+                                Triple("Daylight", "FF3B82F6", DataStoreManager.THEME_MODE_LIGHT),
+                            )
+                        val currentPreset =
+                            themePresets
+                                .firstOrNull { (_, hex, mode) ->
+                                    mode == themeMode &&
+                                        if (hex == null) {
+                                            themeColorSource == DataStoreManager.THEME_COLOR_DEFAULT
+                                        } else {
+                                            themeColorSource == DataStoreManager.THEME_COLOR_CUSTOM &&
+                                                parseThemeColorHex(customThemeColorHex) == parseThemeColorHex(hex)
+                                        }
+                                }?.first
+                        SettingItem(
+                            title = "Color theme",
+                            subtitle = currentPreset ?: "Custom",
+                            onClick = {
+                                viewModel.setAlertData(
+                                    SettingAlertState(
+                                        title = "Color theme",
+                                        selectOne =
+                                            SettingAlertState.SelectData(
+                                                listSelect = themePresets.map { (it.first == currentPreset) to it.first },
+                                            ),
+                                        confirm =
+                                            runBlocking { getString(Res.string.change) } to { state ->
+                                                val selected = state.selectOne?.getSelected()
+                                                themePresets.firstOrNull { it.first == selected }?.let { (_, hex, mode) ->
+                                                    if (hex == null) {
+                                                        sharedViewModel.setThemeColorSource(DataStoreManager.THEME_COLOR_DEFAULT)
+                                                    } else {
+                                                        sharedViewModel.setCustomThemeColor(hex)
+                                                        sharedViewModel.setThemeColorSource(DataStoreManager.THEME_COLOR_CUSTOM)
+                                                    }
+                                                    sharedViewModel.setThemeMode(mode)
+                                                }
+                                            },
+                                        dismiss = runBlocking { getString(Res.string.cancel) },
+                                    ),
+                                )
+                            },
+                        )
                         val themeModeLabels =
                             listOf(
                                 DataStoreManager.THEME_MODE_SYSTEM to stringResource(Res.string.theme_mode_system),
@@ -3201,7 +3255,7 @@ fun SettingScreen(
                             if (updateChannel == DataStoreManager.FDROID) {
                                 "F-Droid"
                             } else {
-                                "SimpMusic GitHub Release"
+                                "Moodify GitHub Release"
                             },
                         onClick = {
                             viewModel.setAlertData(
@@ -3212,7 +3266,7 @@ fun SettingScreen(
                                             listSelect =
                                                 listOf(
                                                     (updateChannel == DataStoreManager.FDROID) to "F-Droid",
-                                                    (updateChannel == DataStoreManager.GITHUB) to "SimpMusic GitHub Release",
+                                                    (updateChannel == DataStoreManager.GITHUB) to "Moodify GitHub Release",
                                                 ),
                                         ),
                                     confirm =
@@ -3220,7 +3274,7 @@ fun SettingScreen(
                                             viewModel.setUpdateChannel(
                                                 when (state.selectOne?.getSelected()) {
                                                     "F-Droid" -> DataStoreManager.FDROID
-                                                    "SimpMusic GitHub Release" -> DataStoreManager.GITHUB
+                                                    "Moodify GitHub Release" -> DataStoreManager.GITHUB
                                                     else -> DataStoreManager.GITHUB
                                                 },
                                             )

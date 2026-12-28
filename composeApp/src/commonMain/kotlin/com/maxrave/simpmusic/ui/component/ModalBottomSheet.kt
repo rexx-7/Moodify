@@ -1804,6 +1804,39 @@ fun NowPlayingBottomSheet(
                     ) {
                         viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.Download)
                     }
+                    val koin = org.koin.compose.getKoin()
+                    val vocalRemover = remember { koin.getOrNull<com.maxrave.domain.mediaservice.handler.VocalRemover>() }
+                    if (vocalRemover != null) {
+                        val videoId = uiState.songUIState.videoId
+                        val progress by vocalRemover.status.collectAsState()
+                        var restored by remember(videoId) { mutableStateOf(0) }
+                        val removed = remember(videoId, progress, restored) { vocalRemover.hasInstrumental(videoId) }
+                        val level by vocalRemover.vocalLevel.collectAsState()
+                        androidx.compose.material3.Text(
+                            text = "Vocals ${(level * 100).toInt()}%",
+                            color = rememberSurfaceDarkColors().content,
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                        )
+                        androidx.compose.material3.Slider(
+                            value = level,
+                            onValueChange = vocalRemover::setVocalLevel,
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                        )
+                        ActionButton(
+                            icon = SimpIcons.PeopleAlt,
+                            text = null,
+                            textString =
+                                progress[videoId]
+                                    ?: if (removed) "Delete AI vocal tracks" else "Prepare AI vocals (first use downloads about 160 MB)",
+                        ) {
+                            if (removed) {
+                                vocalRemover.restore(videoId)
+                                restored++
+                            } else {
+                                vocalRemover.remove(videoId)
+                            }
+                        }
+                    }
                     ActionButton(
                         icon = SimpIcons.PlaylistAdd,
                         text = Res.string.add_to_a_playlist,

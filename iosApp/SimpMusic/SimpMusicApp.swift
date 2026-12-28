@@ -169,6 +169,7 @@ nonisolated final class HtDemucsTest: NSObject, IosVocalModelTest {
                 let env = try ORTEnv(loggingLevel: .warning)
                 let options = try ORTSessionOptions()
                 try options.setIntraOpNumThreads(4)
+                try options.setGraphOptimizationLevel(ORTGraphOptimizationLevel.none)
                 let session = try ORTSession(env: env, modelPath: model.path, sessionOptions: options)
                 out.report(text: "Running 7.8 s test...")
                 let samples = 343_980

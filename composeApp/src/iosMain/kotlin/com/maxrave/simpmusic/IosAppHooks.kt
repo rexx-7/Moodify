@@ -142,10 +142,14 @@ fun iosSetWebViewLinkBridge(bridge: WebViewLinkBridge) {
 }
 
 // Declared here because Swift only sees this module's types under their own names.
+@OptIn(ExperimentalObjCName::class)
+@ObjCName("IosVocalTestReport", exact = true)
 interface IosVocalTestReport {
     fun report(text: String)
 }
 
+@OptIn(ExperimentalObjCName::class)
+@ObjCName("IosVocalModelTest", exact = true)
 interface IosVocalModelTest {
     fun start(report: IosVocalTestReport)
 }

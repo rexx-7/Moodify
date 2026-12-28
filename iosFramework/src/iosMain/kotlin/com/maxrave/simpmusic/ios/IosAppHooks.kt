@@ -58,3 +58,5 @@ object CastEvents {
         finished: Boolean,
     ) = com.maxrave.simpmusic.cast.CastEvents.statusChanged(playing, buffering, positionMs, durationMs, finished)
 }
+
+fun iosSetVocalModelTest(test: com.maxrave.simpmusic.IosVocalModelTest) = com.maxrave.simpmusic.iosSetVocalModelTest(test)

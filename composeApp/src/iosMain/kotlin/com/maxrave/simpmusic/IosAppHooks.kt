@@ -140,3 +140,7 @@ internal var webViewLinkBridge: WebViewLinkBridge? = null
 fun iosSetWebViewLinkBridge(bridge: WebViewLinkBridge) {
     webViewLinkBridge = bridge
 }
+
+fun iosSetVocalModelTest(test: com.maxrave.data.player.VocalModelTest) {
+    com.maxrave.data.player.IosVocalRemover.modelTest = test
+}

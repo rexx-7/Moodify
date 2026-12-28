@@ -8,6 +8,8 @@ interface VocalRemover {
 
     val supportsAi: Boolean get() = true
 
+    val aiLabel: String get() = "Prepare AI vocals (first use downloads about 160 MB)"
+
     val vocalLevel: StateFlow<Float>
 
     fun setVocalLevel(level: Float)

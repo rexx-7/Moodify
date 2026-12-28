@@ -1828,7 +1828,7 @@ fun NowPlayingBottomSheet(
                                 text = null,
                                 textString =
                                     progress[videoId]
-                                        ?: if (removed) "Delete AI vocal tracks" else "Prepare AI vocals (first use downloads about 160 MB)",
+                                        ?: if (removed) "Delete AI vocal tracks" else vocalRemover.aiLabel,
                             ) {
                                 if (removed) {
                                     vocalRemover.restore(videoId)

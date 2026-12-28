@@ -13,6 +13,7 @@
 		000000000000000000000019 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000000018 /* Sentry */; };
 		000000000000000000000032 /* CastBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000033 /* CastBridge.swift */; };
 		000000000000000000000034 /* GoogleCastStatic in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000000035 /* GoogleCastStatic */; };
+		000000000000000000000037 /* onnxruntime in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000000038 /* onnxruntime */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -31,6 +32,7 @@
 				00000000000000000000000A /* ComposeApp.framework in Frameworks */,
 				000000000000000000000019 /* Sentry in Frameworks */,
 				000000000000000000000034 /* GoogleCastStatic in Frameworks */,
+				000000000000000000000037 /* onnxruntime in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -85,6 +87,7 @@
 			name = SimpMusic;
 			packageProductDependencies = (
 				000000000000000000000018 /* Sentry */,
+				000000000000000000000038 /* onnxruntime */,
 				000000000000000000000035 /* GoogleCastStatic */,
 			);
 			productName = SimpMusic;
@@ -109,6 +112,7 @@
 			);
 			mainGroup = 000000000000000000000002;
 			packageReferences = (
+				000000000000000000000039 /* XCRemoteSwiftPackageReference "onnxruntime" */,
 				00000000000000000000001A /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
 				000000000000000000000036 /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */,
 			);
@@ -334,6 +338,14 @@
 				version = 4.8.6;
 			};
 		};
+		000000000000000000000039 /* XCRemoteSwiftPackageReference "onnxruntime" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/microsoft/onnxruntime-swift-package-manager";
+			requirement = {
+				kind = exactVersion;
+				version = 1.20.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -346,6 +358,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 000000000000000000000036 /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */;
 			productName = GoogleCastStatic;
+		};
+		000000000000000000000038 /* onnxruntime */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000039 /* XCRemoteSwiftPackageReference "onnxruntime" */;
+			productName = onnxruntime;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

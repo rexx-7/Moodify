@@ -20,6 +20,7 @@
 import SwiftUI
 import WebKit
 import ComposeApp
+import OnnxRuntimeBindings
 // Sentry 9.35.0 is built in Swift 5 mode and declares `SentrySDK.metrics` as a plain `public static var`,
 // which Swift 6 rejects as shared mutable state; its metrics API is documented as thread-safe.
 @preconcurrency import Sentry
@@ -28,6 +29,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         GoogleCastBridge.setUp()
+        IosAppHooksKt.iosSetVocalModelTest(test: HtDemucsTest())
         IosAppHooksKt.iosSetMetricsBridge(bridge: SentryMetricsBridge())
         IosAppHooksKt.iosSetWebViewLinkBridge(bridge: InAppWebViewLinkBridge())
         return true
@@ -144,4 +146,41 @@ struct ComposeRoot: UIViewControllerRepresentable {
         return controller
     }
     func updateUIViewController(_ controller: UIViewController, context: Context) {}
+}
+
+/// Step 1 of iOS AI vocals: can this phone load HT-Demucs and run one 7.8 s segment, and how fast?
+nonisolated final class HtDemucsTest: NSObject, VocalModelTest {
+    func start(report: VocalTestReport) {
+        nonisolated(unsafe) let out = report
+        Task.detached(priority: .userInitiated) {
+            do {
+                let name = "htdemucs_ft_vocals_fp16weights.onnx"
+                let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let model = folder.appendingPathComponent(name)
+                if !FileManager.default.fileExists(atPath: model.path) {
+                    out.report(text: "Downloading model (about 160 MB)...")
+                    let url = URL(string: "https://huggingface.co/StemSplitio/htdemucs-ft-vocals-onnx/resolve/main/" + name)!
+                    let (temp, response) = try await URLSession.shared.download(from: url)
+                    guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+                    try FileManager.default.moveItem(at: temp, to: model)
+                }
+                out.report(text: "Loading model...")
+                let env = try ORTEnv(loggingLevel: .warning)
+                let options = try ORTSessionOptions()
+                try options.setIntraOpNumThreads(4)
+                let session = try ORTSession(env: env, modelPath: model.path, sessionOptions: options)
+                out.report(text: "Running 7.8 s test...")
+                let samples = 343_980
+                let data = NSMutableData(length: samples * 2 * MemoryLayout<Float>.size)!
+                let input = try ORTValue(tensorData: data, elementType: .float, shape: [1, 2, NSNumber(value: samples)])
+                let start = Date()
+                _ = try session.run(withInputs: ["mix": input], outputNames: ["stems"], runOptions: nil)
+                let seconds = String(format: "%.1f", Date().timeIntervalSince(start))
+                out.report(text: "Test passed: 7.8 s of audio took \(seconds) s")
+            } catch {
+                out.report(text: "Failed: \(error.localizedDescription). Tap to retry")
+            }
+        }
+    }
 }

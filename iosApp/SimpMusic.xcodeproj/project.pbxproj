@@ -340,7 +340,7 @@
 		};
 		000000000000000000000039 /* XCRemoteSwiftPackageReference "onnxruntime" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/microsoft/onnxruntime-swift-package-manager";
+			repositoryURL = "https://github.com/endev-llc/onnxruntime-swift-package-manager";
 			requirement = {
 				kind = exactVersion;
 				version = 1.20.0;

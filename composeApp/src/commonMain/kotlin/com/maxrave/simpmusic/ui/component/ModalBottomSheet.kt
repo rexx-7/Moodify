@@ -1822,18 +1822,20 @@ fun NowPlayingBottomSheet(
                             onValueChange = vocalRemover::setVocalLevel,
                             modifier = Modifier.padding(horizontal = 24.dp),
                         )
-                        ActionButton(
-                            icon = SimpIcons.PeopleAlt,
-                            text = null,
-                            textString =
-                                progress[videoId]
-                                    ?: if (removed) "Delete AI vocal tracks" else "Prepare AI vocals (first use downloads about 160 MB)",
-                        ) {
-                            if (removed) {
-                                vocalRemover.restore(videoId)
-                                restored++
-                            } else {
-                                vocalRemover.remove(videoId)
+                        if (vocalRemover.supportsAi) {
+                            ActionButton(
+                                icon = SimpIcons.PeopleAlt,
+                                text = null,
+                                textString =
+                                    progress[videoId]
+                                        ?: if (removed) "Delete AI vocal tracks" else "Prepare AI vocals (first use downloads about 160 MB)",
+                            ) {
+                                if (removed) {
+                                    vocalRemover.restore(videoId)
+                                    restored++
+                                } else {
+                                    vocalRemover.remove(videoId)
+                                }
                             }
                         }
                     }

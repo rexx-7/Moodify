@@ -40,6 +40,27 @@ fun iosSetMetricsBridge(bridge: MetricsBridge) = com.maxrave.simpmusic.iosSetMet
 
 fun iosSetWebViewLinkBridge(bridge: WebViewLinkBridge) = com.maxrave.simpmusic.iosSetWebViewLinkBridge(bridge)
 
+interface IosVocalTestReport {
+    fun report(text: String)
+}
+
+interface IosVocalModelTest {
+    fun start(report: IosVocalTestReport)
+}
+
+fun iosSetVocalModelTest(test: IosVocalModelTest) =
+    com.maxrave.simpmusic.iosSetVocalModelTest(
+        object : com.maxrave.simpmusic.IosVocalModelTest {
+            override fun start(report: com.maxrave.simpmusic.IosVocalTestReport) {
+                test.start(
+                    object : IosVocalTestReport {
+                        override fun report(text: String) = report.report(text)
+                    },
+                )
+            }
+        },
+    )
+
 /** What Swift's GoogleCast listeners report (CastBridge.swift); composeApp's own object is not exported. */
 object CastEvents {
     fun devicesChanged(

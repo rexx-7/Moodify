@@ -149,8 +149,8 @@ struct ComposeRoot: UIViewControllerRepresentable {
 }
 
 /// Step 1 of iOS AI vocals: can this phone load HT-Demucs and run one 7.8 s segment, and how fast?
-nonisolated final class HtDemucsTest: NSObject, VocalModelTest {
-    func start(report: VocalTestReport) {
+nonisolated final class HtDemucsTest: NSObject, IosVocalModelTest {
+    func start(report: IosVocalTestReport) {
         nonisolated(unsafe) let out = report
         Task.detached(priority: .userInitiated) {
             do {

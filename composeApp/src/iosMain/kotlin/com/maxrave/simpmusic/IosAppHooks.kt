@@ -141,6 +141,24 @@ fun iosSetWebViewLinkBridge(bridge: WebViewLinkBridge) {
     webViewLinkBridge = bridge
 }
 
-fun iosSetVocalModelTest(test: com.maxrave.data.player.VocalModelTest) {
-    com.maxrave.data.player.IosVocalRemover.modelTest = test
+// Declared here because Swift only sees this module's types under their own names.
+interface IosVocalTestReport {
+    fun report(text: String)
+}
+
+interface IosVocalModelTest {
+    fun start(report: IosVocalTestReport)
+}
+
+fun iosSetVocalModelTest(test: IosVocalModelTest) {
+    com.maxrave.data.player.IosVocalRemover.modelTest =
+        object : com.maxrave.data.player.VocalModelTest {
+            override fun start(report: com.maxrave.data.player.VocalTestReport) {
+                test.start(
+                    object : IosVocalTestReport {
+                        override fun report(text: String) = report.report(text)
+                    },
+                )
+            }
+        }
 }

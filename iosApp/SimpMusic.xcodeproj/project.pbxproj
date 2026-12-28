@@ -13,7 +13,7 @@
 		000000000000000000000019 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000000018 /* Sentry */; };
 		000000000000000000000032 /* CastBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000033 /* CastBridge.swift */; };
 		000000000000000000000034 /* GoogleCastStatic in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000000035 /* GoogleCastStatic */; };
-		000000000000000000000037 /* onnxruntime in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000000038 /* onnxruntime */; };
+		0000000000000000000000A1 /* onnxruntime in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000000038 /* onnxruntime */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,7 +32,7 @@
 				00000000000000000000000A /* ComposeApp.framework in Frameworks */,
 				000000000000000000000019 /* Sentry in Frameworks */,
 				000000000000000000000034 /* GoogleCastStatic in Frameworks */,
-				000000000000000000000037 /* onnxruntime in Frameworks */,
+				0000000000000000000000A1 /* onnxruntime in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

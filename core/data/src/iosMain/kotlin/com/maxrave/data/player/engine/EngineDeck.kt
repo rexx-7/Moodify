@@ -112,6 +112,9 @@ internal class DeckStream(
 ) {
     val ring = PcmRing(RING_FRAMES)
 
+    /** AI-separated vocals for this track, interleaved stereo from frame 0; null if not prepared. */
+    @Volatile var vocals: ShortArray? = null
+
     @Volatile var producerDone = false
 
     /** Every frame was handed to the engine. */
@@ -278,6 +281,7 @@ internal class EngineDeck(
         stream.job =
             scope.launch {
                 try {
+                    stream.vocals = withContext(Dispatchers.Default) { com.maxrave.data.player.loadVocals(mediaId.toString()) }
                     feed(stream, source, index, positionMs.coerceAtLeast(0))
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -364,7 +368,19 @@ internal class EngineDeck(
         var done = 0
         while (done < frames) {
             val chunk = minOf(frames - done, p.maxFrames)
+            val firstFrame = s.startFrame + s.ring.read
             val got = s.ring.read(p.left, p.right, chunk)
+            val vocals = s.vocals
+            p.aiVocals = vocals != null
+            if (vocals != null) {
+                val cut = (1f - com.maxrave.data.player.IosVocalLevel.value) / 32768f
+                for (i in 0 until got) {
+                    val j = ((firstFrame + i) * 2).toInt()
+                    if (j + 1 >= vocals.size) break
+                    p.left[i] -= vocals[j] * cut
+                    p.right[i] -= vocals[j + 1] * cut
+                }
+            }
             if (got < chunk) {
                 p.left.fill(0f, got, chunk)
                 p.right.fill(0f, got, chunk)

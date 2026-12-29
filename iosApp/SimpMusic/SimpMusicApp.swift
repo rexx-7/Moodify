@@ -148,9 +148,9 @@ struct ComposeRoot: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: UIViewController, context: Context) {}
 }
 
-/// Step 1 of iOS AI vocals: can this phone load HT-Demucs and run one 7.8 s segment, and how fast?
+/// Separates a whole song's vocals with HT-Demucs, in overlapping 7.8 s segments.
 nonisolated final class HtDemucsTest: NSObject, IosVocalModelTest {
-    func start(report: IosVocalTestReport) {
+    func start(inputPath: String, outputPath: String, report: IosVocalTestReport) {
         nonisolated(unsafe) let out = report
         Task.detached(priority: .userInitiated) {
             do {
@@ -171,14 +171,60 @@ nonisolated final class HtDemucsTest: NSObject, IosVocalModelTest {
                 try options.setIntraOpNumThreads(4)
                 try options.setGraphOptimizationLevel(ORTGraphOptimizationLevel.none)
                 let session = try ORTSession(env: env, modelPath: model.path, sessionOptions: options)
-                out.report(text: "Running 7.8 s test...")
-                let samples = 343_980
-                let data = NSMutableData(length: samples * 2 * MemoryLayout<Float>.size)!
-                let input = try ORTValue(tensorData: data, elementType: .float, shape: [1, 2, NSNumber(value: samples)])
-                let start = Date()
-                _ = try session.run(withInputs: ["mix": input], outputNames: ["stems"], runOptions: nil)
-                let seconds = String(format: "%.1f", Date().timeIntervalSince(start))
-                out.report(text: "Test passed: 7.8 s of audio took \(seconds) s")
+                let segment = 343_980, fade = segment / 4, stride = segment - fade
+                let reader = try FileHandle(forReadingFrom: URL(fileURLWithPath: inputPath))
+                defer { try? reader.close() }
+                let frames = Int(try reader.seekToEnd()) / 4
+                FileManager.default.createFile(atPath: outputPath, contents: nil)
+                let writer = try FileHandle(forWritingTo: URL(fileURLWithPath: outputPath))
+                defer { try? writer.close() }
+                let data = NSMutableData(length: segment * 2 * MemoryLayout<Float>.size)!
+                var sum = [[Float]](repeating: [Float](repeating: 0, count: segment), count: 2)
+                var weight = [Float](repeating: 0, count: segment)
+                let chunks = (frames + stride - 1) / stride
+                for chunk in 0..<chunks {
+                    out.report(text: "Separating vocals \(chunk + 1)/\(chunks)")
+                    try autoreleasepool {
+                        let start = chunk * stride
+                        let length = min(segment, frames - start)
+                        try reader.seek(toOffset: UInt64(start * 4))
+                        let bytes = try reader.read(upToCount: length * 4) ?? Data()
+                        data.resetBytes(in: NSRange(location: 0, length: data.length))
+                        let mix = data.mutableBytes.assumingMemoryBound(to: Float.self)
+                        bytes.withUnsafeBytes { raw in
+                            let pcm = raw.bindMemory(to: Int16.self)
+                            for i in 0..<(pcm.count / 2) {
+                                mix[i] = Float(pcm[i * 2]) / 32768
+                                mix[segment + i] = Float(pcm[i * 2 + 1]) / 32768
+                            }
+                        }
+                        let input = try ORTValue(tensorData: data, elementType: .float, shape: [1, 2, NSNumber(value: segment)])
+                        let result = try session.run(withInputs: ["mix": input], outputNames: ["stems"], runOptions: nil)
+                        let stemData = try result["stems"]!.tensorData()
+                        let stems = stemData.mutableBytes.assumingMemoryBound(to: Float.self)
+                        for i in 0..<length {
+                            var w: Float = 1
+                            if i < fade { w = Float(i) / Float(fade - 1) }
+                            if i >= segment - fade { w = Float(segment - 1 - i) / Float(fade - 1) }
+                            sum[0][i] += stems[6 * segment + i] * w
+                            sum[1][i] += stems[7 * segment + i] * w
+                            weight[i] += w
+                        }
+                        let ready = chunk == chunks - 1 ? length : stride
+                        var samples = [Int16](repeating: 0, count: ready * 2)
+                        for i in 0..<ready {
+                            for c in 0..<2 {
+                                let value = sum[c][i] / max(weight[i], 1e-8) * 32767
+                                samples[i * 2 + c] = Int16(max(-32768, min(32767, value)))
+                            }
+                        }
+                        try writer.write(contentsOf: samples.withUnsafeBufferPointer { Data(buffer: $0) })
+                    }
+                    for c in 0..<2 { sum[c] = Array(sum[c][stride...]) + [Float](repeating: 0, count: stride) }
+                    weight = Array(weight[stride...]) + [Float](repeating: 0, count: stride)
+                }
+                try writer.synchronize()
+                out.report(text: "DONE")
             } catch {
                 out.report(text: "Failed: \(error.localizedDescription). Tap to retry")
             }

@@ -151,14 +151,24 @@ interface IosVocalTestReport {
 @OptIn(ExperimentalObjCName::class)
 @ObjCName("IosVocalModelTest", exact = true)
 interface IosVocalModelTest {
-    fun start(report: IosVocalTestReport)
+    fun start(
+        inputPath: String,
+        outputPath: String,
+        report: IosVocalTestReport,
+    )
 }
 
 fun iosSetVocalModelTest(test: IosVocalModelTest) {
     com.maxrave.data.player.IosVocalRemover.modelTest =
         object : com.maxrave.data.player.VocalModelTest {
-            override fun start(report: com.maxrave.data.player.VocalTestReport) {
+            override fun start(
+                inputPath: String,
+                outputPath: String,
+                report: com.maxrave.data.player.VocalTestReport,
+            ) {
                 test.start(
+                    inputPath,
+                    outputPath,
                     object : IosVocalTestReport {
                         override fun report(text: String) = report.report(text)
                     },

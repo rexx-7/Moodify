@@ -355,10 +355,13 @@ internal class TrackAudioProcessor(
 
     private var vocalLow = 0f
 
+    /** True when the deck already mixes AI vocals, so the quick method must not also run. */
+    var aiVocals = false
+
     /** Turns down what both channels share, above about 150 Hz so the bass stays. */
     private fun applyVocalLevel(frames: Int) {
         val level = IosVocalLevel.value
-        if (level >= 1f || channelCount == 1) return
+        if (aiVocals || level >= 1f || channelCount == 1) return
         val smoothing = 1f - kotlin.math.exp(-2.0 * kotlin.math.PI * 150 / sampleRate).toFloat()
         for (i in 0 until frames) {
             val mid = (left[i] + right[i]) / 2

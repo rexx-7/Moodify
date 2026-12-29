@@ -1,7 +1,25 @@
 package com.maxrave.data.player
 
+import com.maxrave.data.io.fileDir
+import com.maxrave.data.io.fileSystem
+import com.maxrave.data.player.engine.AacDecoder
+import com.maxrave.data.player.engine.ENGINE_SAMPLE_RATE
+import com.maxrave.data.player.engine.FileByteSource
+import com.maxrave.data.player.engine.readFmp4Index
+import com.maxrave.data.player.engine.readFragment
 import com.maxrave.domain.mediaservice.handler.VocalRemover
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import okio.ByteString.Companion.encodeUtf8
+import okio.Path
+import okio.Path.Companion.toPath
+import okio.buffer
+import okio.use
 import kotlin.concurrent.Volatile
 
 internal object IosVocalLevel {
@@ -12,39 +30,125 @@ interface VocalTestReport {
     fun report(text: String)
 }
 
-/** Implemented in Swift, where ONNX Runtime lives. */
+/** Implemented in Swift, where ONNX Runtime lives. Raw 16-bit stereo 44.1 kHz in, vocals out. */
 interface VocalModelTest {
-    fun start(report: VocalTestReport)
+    fun start(
+        inputPath: String,
+        outputPath: String,
+        report: VocalTestReport,
+    )
 }
 
-/** iOS has the live slider, plus a model test before AI separation is built. */
+private fun vocalsDir(): Path = (fileDir() + "/vocals").toPath()
+
+private fun vocalsPath(videoId: String): Path = vocalsDir() / (videoId.encodeUtf8().base64Url().trimEnd('=') + ".vocals")
+
+/** The whole vocals track in memory (about 10 MB a minute), so the audio thread never reads a file. */
+internal fun loadVocals(videoId: String): ShortArray? {
+    val path = vocalsPath(videoId)
+    if (!fileSystem().exists(path)) return null
+    val bytes = fileSystem().source(path).buffer().use { it.readByteArray() }
+    return ShortArray(bytes.size / 2) {
+        ((bytes[it * 2].toInt() and 0xff) or (bytes[it * 2 + 1].toInt() shl 8)).toShort()
+    }
+}
+
 class IosVocalRemover : VocalRemover {
     companion object {
         var modelTest: VocalModelTest? = null
     }
 
-    override val aiLabel = "Test AI vocals on this iPhone (downloads about 160 MB)"
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     override val status = MutableStateFlow<Map<String, String>>(emptyMap())
     override val vocalLevel = MutableStateFlow(1f)
+    override val aiLabel = "Prepare AI vocals (downloaded songs only)"
 
     override fun setVocalLevel(level: Float) {
         IosVocalLevel.value = level.coerceIn(0f, 1f)
         vocalLevel.value = IosVocalLevel.value
     }
 
-    override fun hasInstrumental(videoId: String) = false
+    override fun hasInstrumental(videoId: String) = fileSystem().exists(vocalsPath(videoId))
 
-    override fun remove(videoId: String) {
-        val current = status.value[videoId]
-        if (current != null && !current.startsWith("Failed") && !current.startsWith("Test passed")) return
-        modelTest?.start(
-            object : VocalTestReport {
-                override fun report(text: String) {
-                    status.value = status.value + (videoId to text)
-                }
-            },
-        )
+    override fun restore(videoId: String) {
+        fileSystem().delete(vocalsPath(videoId), mustExist = false)
+        status.update { it - videoId }
     }
 
-    override fun restore(videoId: String) = Unit
+    private fun report(
+        videoId: String,
+        text: String,
+    ) = status.update { it + (videoId to text) }
+
+    override fun remove(videoId: String) {
+        if (status.value.values.any { !it.startsWith("Failed") }) {
+            if (videoId !in status.value) report(videoId, "Failed: another song is processing")
+            return
+        }
+        val song = audioDownloadPath(videoId)
+        if (!fileSystem().exists(song)) return report(videoId, "Failed: download this song first")
+        val model = modelTest ?: return report(videoId, "Failed: AI is not available")
+        report(videoId, "Reading song...")
+        scope.launch {
+            fileSystem().createDirectories(vocalsDir())
+            val input = vocalsDir() / "input.pcm"
+            val part = vocalsDir() / "output.part"
+            try {
+                decode(song, input)
+                model.start(
+                    input.toString(),
+                    part.toString(),
+                    object : VocalTestReport {
+                        override fun report(text: String) {
+                            if (text == "DONE") {
+                                fileSystem().atomicMove(part, vocalsPath(videoId))
+                                fileSystem().delete(input, mustExist = false)
+                                status.update { it - videoId }
+                            } else {
+                                report(videoId, text)
+                            }
+                        }
+                    },
+                )
+            } catch (e: Throwable) {
+                report(videoId, "Failed: ${e.message}. Tap to retry")
+            }
+        }
+    }
+
+    /** Decodes exactly as the playing deck does, so frame N here is frame N there. */
+    private suspend fun decode(
+        song: Path,
+        target: Path,
+    ) {
+        val source = FileByteSource(song)
+        try {
+            val index = readFmp4Index(source)
+            val track = index.track
+            val decoder = AacDecoder(track.cookie)
+            var skip = -1L
+            fileSystem().sink(target).buffer().use { sink ->
+                fun write(frames: Int) {
+                    val from = skip.coerceIn(0, frames.toLong()).toInt()
+                    for (i in from until frames) {
+                        sink.writeShortLe((decoder.left[i] * 32767f).toInt().coerceIn(-32768, 32767))
+                        sink.writeShortLe((decoder.right[i] * 32767f).toInt().coerceIn(-32768, 32767))
+                    }
+                    skip = (skip - frames).coerceAtLeast(0)
+                }
+                for (fragment in index.fragments) {
+                    val samples = readFragment(source, fragment.offset, track)
+                    if (samples.isEmpty()) continue
+                    if (skip < 0) skip = ((track.mediaTime - samples.first().time) * ENGINE_SAMPLE_RATE / track.timescale).coerceAtLeast(0)
+                    val base = samples.first().offset
+                    val last = samples.last()
+                    val bytes = source.read(base, (last.offset + last.size - base).toInt())
+                    for (batch in samples.chunked(32)) write(decoder.decode(bytes, base, batch))
+                }
+                write(decoder.decode(ByteArray(0), 0, emptyList(), endOfStream = true))
+            }
+        } finally {
+            source.close()
+        }
+    }
 }

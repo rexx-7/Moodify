@@ -3,6 +3,7 @@ package com.maxrave.data.player
 import com.maxrave.data.io.fileDir
 import com.maxrave.data.io.fileSystem
 import com.maxrave.data.player.engine.AacDecoder
+import com.maxrave.data.player.engine.AudioByteSource
 import com.maxrave.data.player.engine.ENGINE_SAMPLE_RATE
 import com.maxrave.data.player.engine.FileByteSource
 import com.maxrave.data.player.engine.readFmp4Index
@@ -56,12 +57,15 @@ internal fun loadVocals(videoId: String): ShortArray? {
 class IosVocalRemover : VocalRemover {
     companion object {
         var modelTest: VocalModelTest? = null
+
+        /** Set by the player: a streamed song's audio, read through the same cache that playback uses. */
+        internal var streamSource: (suspend (String) -> AudioByteSource?)? = null
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     override val status = MutableStateFlow<Map<String, String>>(emptyMap())
     override val vocalLevel = MutableStateFlow(1f)
-    override val aiLabel = "Prepare AI vocals (downloaded songs only)"
+    override val aiLabel = "Prepare AI vocals"
 
     override fun setVocalLevel(level: Float) {
         IosVocalLevel.value = level.coerceIn(0f, 1f)
@@ -86,7 +90,6 @@ class IosVocalRemover : VocalRemover {
             return
         }
         val song = audioDownloadPath(videoId)
-        if (!fileSystem().exists(song)) return report(videoId, "Failed: download this song first")
         val model = modelTest ?: return report(videoId, "Failed: AI is not available")
         report(videoId, "Reading song...")
         scope.launch {
@@ -94,7 +97,14 @@ class IosVocalRemover : VocalRemover {
             val input = vocalsDir() / "input.pcm"
             val part = vocalsDir() / "output.part"
             try {
-                decode(song, input)
+                val source =
+                    if (fileSystem().exists(song)) {
+                        FileByteSource(song)
+                    } else {
+                        report(videoId, "Fetching song...")
+                        streamSource?.invoke(videoId) ?: error("this song's stream can't be processed, try downloading it")
+                    }
+                decode(source, input)
                 model.start(
                     input.toString(),
                     part.toString(),
@@ -118,10 +128,9 @@ class IosVocalRemover : VocalRemover {
 
     /** Decodes exactly as the playing deck does, so frame N here is frame N there. */
     private suspend fun decode(
-        song: Path,
+        source: AudioByteSource,
         target: Path,
     ) {
-        val source = FileByteSource(song)
         try {
             val index = readFmp4Index(source)
             val track = index.track

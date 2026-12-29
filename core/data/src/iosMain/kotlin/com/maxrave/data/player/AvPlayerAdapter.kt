@@ -466,6 +466,22 @@ class AvPlayerAdapter internal constructor(
     private fun newEngineProcessor() =
         TrackAudioProcessor(audioSettings, shiftsPitch = false).also { it.configure(ENGINE_SAMPLE_RATE, EngineDeck.MAX_RENDER_FRAMES) }
 
+    init {
+        // AI vocals for streamed songs: the same bytes, in the same quality, that openSource plays.
+        IosVocalRemover.streamSource = { id ->
+            if (cache.completeFile(id) != null) {
+                cache.openReader(id, null)
+            } else {
+                val url =
+                    withContext(Dispatchers.IO) {
+                        val keepItag = cache.partialItag(id)?.takeIf { it !in ITAG.VIDEO }
+                        streams.getStream(dataStore, id, false, false, audioMimeType = "audio/mp4", keepItag = keepItag).filterNotNull().firstOrNull()
+                    }
+                url?.takeIf { !it.contains(".m3u8") }?.let { cache.openReader(id, it) }
+            }
+        }
+    }
+
     private fun downloadedAudio(videoId: String) = audioDownloadPath(videoId).takeIf { fileSystem().exists(it) }
 
     /** Where a track plays from. */

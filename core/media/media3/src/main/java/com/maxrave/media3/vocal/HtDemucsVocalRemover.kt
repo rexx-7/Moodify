@@ -59,6 +59,7 @@ class HtDemucsVocalRemover(
 
     override fun restore(videoId: String) {
         InstrumentalFiles.file(videoId)?.delete()
+        if (VocalLevel.live?.videoId == videoId) VocalLevel.live = null
         status.update { it - videoId }
     }
 
@@ -166,6 +167,7 @@ class HtDemucsVocalRemover(
         var position = 0.0 // read position between the previous frame (0) and the current one (1)
         var lastL = 0
         var lastR = 0
+        var drop = -1L // frames to discard before song position 0; set from the first timestamp
         try {
             target.outputStream().buffered().use { output ->
                 while (true) {
@@ -192,11 +194,18 @@ class HtDemucsVocalRemover(
                         data.limit(info.offset + info.size)
                         val samples = data.order(ByteOrder.nativeOrder()).asShortBuffer()
                         val step = rate.toDouble() / RATE
+                        if (drop < 0 && info.size > 0) {
+                            val lead = info.presentationTimeUs * RATE / 1_000_000
+                            drop = maxOf(0L, -lead)
+                            repeat(maxOf(0L, lead).toInt() * 4) { output.write(0) }
+                        }
                         repeat(samples.remaining() / channels) { frame ->
                             val l = samples.get(frame * channels).toInt()
                             val r = if (channels > 1) samples.get(frame * channels + 1).toInt() else l
                             while (position < 1.0) {
-                                for (value in intArrayOf(
+                                if (drop > 0) {
+                                    drop--
+                                } else for (value in intArrayOf(
                                     (lastL + (l - lastL) * position).toInt(),
                                     (lastR + (r - lastR) * position).toInt(),
                                 )) {
@@ -236,53 +245,74 @@ class HtDemucsVocalRemover(
         val bytes = ByteArray(SEGMENT * 4)
         val sum = Array(2) { FloatArray(SEGMENT) }
         val weight = FloatArray(SEGMENT)
+        val entries = frames * 2
+        // Begin a few seconds ahead of the listener, then wrap round to do the beginning.
+        val ahead = if (VocalLevel.playingId == videoId) VocalLevel.playingFrame + 5 * RATE else 0L
+        val startChunk = (ahead / STRIDE).toInt().coerceIn(0, maxOf(0, chunks - 1))
+        val live = LiveVocals(videoId, ShortArray(entries), startChunk * STRIDE * 2)
+        VocalLevel.live = live
         env.createSession(model.path, options).use { session ->
             RandomAccessFile(pcm, "r").use { reader ->
-                wav.outputStream().buffered().use { output ->
-                    output.write(wavHeader(frames * 8))
-                    for (chunk in 0 until chunks) {
-                        report(videoId, "Removing vocals ${chunk + 1}/$chunks")
-                        val start = chunk * STRIDE
-                        val length = minOf(SEGMENT, frames - start)
-                        bytes.fill(0)
-                        reader.seek(start * 4L)
-                        reader.readFully(bytes, 0, length * 4)
-                        val mix = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
-                        for (c in 0..1) {
-                            for (i in 0 until SEGMENT) input.put(c * SEGMENT + i, mix.get(i * 2 + c) / 32768f)
-                        }
-                        input.rewind()
-                        OnnxTensor.createTensor(env, input, longArrayOf(1, 2, SEGMENT.toLong())).use { tensor ->
-                            session.run(mapOf("mix" to tensor)).use { result ->
-                                val stems = (result.get("stems").get() as OnnxTensor).floatBuffer
-                                for (i in 0 until length) {
-                                    var w = 1f
-                                    if (i < FADE) w = i / (FADE - 1f)
-                                    if (i >= SEGMENT - FADE) w = (SEGMENT - 1 - i) / (FADE - 1f)
-                                    // Stem 3 of (drums, bass, other, vocals)
-                                    for (c in 0..1) sum[c][i] += stems.get((6 + c) * SEGMENT + i) * w
-                                    weight[i] += w
-                                }
+                for (step in 0 until chunks) {
+                    report(videoId, "Removing vocals ${step + 1}/$chunks")
+                    val chunk = (startChunk + step) % chunks
+                    if (chunk == 0 && step > 0) {
+                        sum[0].fill(0f)
+                        sum[1].fill(0f)
+                        weight.fill(0f)
+                    }
+                    val start = chunk * STRIDE
+                    val length = minOf(SEGMENT, frames - start)
+                    bytes.fill(0)
+                    reader.seek(start * 4L)
+                    reader.readFully(bytes, 0, length * 4)
+                    val mix = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+                    for (c in 0..1) {
+                        for (i in 0 until SEGMENT) input.put(c * SEGMENT + i, mix.get(i * 2 + c) / 32768f)
+                    }
+                    input.rewind()
+                    OnnxTensor.createTensor(env, input, longArrayOf(1, 2, SEGMENT.toLong())).use { tensor ->
+                        session.run(mapOf("mix" to tensor)).use { result ->
+                            val stems = (result.get("stems").get() as OnnxTensor).floatBuffer
+                            for (i in 0 until length) {
+                                var w = 1f
+                                if (i < FADE) w = i / (FADE - 1f)
+                                if (i >= SEGMENT - FADE) w = (SEGMENT - 1 - i) / (FADE - 1f)
+                                // Stem 3 of (drums, bass, other, vocals)
+                                for (c in 0..1) sum[c][i] += stems.get((6 + c) * SEGMENT + i) * w
+                                weight[i] += w
                             }
-                        }
-                        val ready = if (chunk == chunks - 1) length else STRIDE
-                        for (i in 0 until ready) {
-                            val w = maxOf(weight[i], 1e-8f)
-                            val left = sum[0][i] / w * 32768f
-                            val right = sum[1][i] / w * 32768f
-                            // Four channels: music left/right, then vocals left/right.
-                            for (sample in floatArrayOf(mix.get(i * 2) - left, mix.get(i * 2 + 1) - right, left, right)) {
-                                val value = sample.toInt().coerceIn(-32768, 32767)
-                                output.write(value and 0xff)
-                                output.write(value shr 8 and 0xff)
-                            }
-                        }
-                        // Keep the overlapping tail for the next segment.
-                        for (array in arrayOf(sum[0], sum[1], weight)) {
-                            array.copyInto(array, 0, STRIDE, SEGMENT)
-                            array.fill(0f, FADE, SEGMENT)
                         }
                     }
+                    val ready = if (chunk == chunks - 1) length else STRIDE
+                    for (i in 0 until ready) {
+                        val w = maxOf(weight[i], 1e-8f)
+                        for (c in 0..1) live.add((sum[c][i] / w * 32768f).toInt().coerceIn(-32768, 32767).toShort())
+                    }
+                    for (array in arrayOf(sum[0], sum[1], weight)) {
+                        array.copyInto(array, 0, STRIDE, SEGMENT)
+                        array.fill(0f, FADE, SEGMENT)
+                    }
+                }
+            }
+        }
+        // Saved in song order: music left/right, then vocals left/right.
+        pcm.inputStream().buffered().use { original ->
+            wav.outputStream().buffered().use { output ->
+                output.write(wavHeader(frames * 8))
+                fun put(value: Int) {
+                    output.write(value and 0xff)
+                    output.write(value shr 8 and 0xff)
+                }
+                for (i in 0 until frames) {
+                    val left = (original.read() or (original.read() shl 8)).toShort()
+                    val right = (original.read() or (original.read() shl 8)).toShort()
+                    val vocalLeft = live.samples[i * 2].toInt()
+                    val vocalRight = live.samples[i * 2 + 1].toInt()
+                    put((left - vocalLeft).coerceIn(-32768, 32767))
+                    put((right - vocalRight).coerceIn(-32768, 32767))
+                    put(vocalLeft)
+                    put(vocalRight)
                 }
             }
         }

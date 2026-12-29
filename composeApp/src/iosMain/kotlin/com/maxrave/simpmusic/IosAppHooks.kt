@@ -154,6 +154,7 @@ interface IosVocalModelTest {
     fun start(
         inputPath: String,
         outputPath: String,
+        startChunk: Int,
         report: IosVocalTestReport,
     )
 }
@@ -164,11 +165,13 @@ fun iosSetVocalModelTest(test: IosVocalModelTest) {
             override fun start(
                 inputPath: String,
                 outputPath: String,
+                startChunk: Int,
                 report: com.maxrave.data.player.VocalTestReport,
             ) {
                 test.start(
                     inputPath,
                     outputPath,
+                    startChunk,
                     object : IosVocalTestReport {
                         override fun report(text: String) = report.report(text)
                     },

@@ -150,7 +150,7 @@ struct ComposeRoot: UIViewControllerRepresentable {
 
 /// Separates a whole song's vocals with HT-Demucs, in overlapping 7.8 s segments.
 nonisolated final class HtDemucsTest: NSObject, IosVocalModelTest {
-    func start(inputPath: String, outputPath: String, report: IosVocalTestReport) {
+    func start(inputPath: String, outputPath: String, startChunk: Int32, report: IosVocalTestReport) {
         nonisolated(unsafe) let out = report
         Task.detached(priority: .userInitiated) {
             do {
@@ -182,8 +182,14 @@ nonisolated final class HtDemucsTest: NSObject, IosVocalModelTest {
                 var sum = [[Float]](repeating: [Float](repeating: 0, count: segment), count: 2)
                 var weight = [Float](repeating: 0, count: segment)
                 let chunks = (frames + stride - 1) / stride
-                for chunk in 0..<chunks {
-                    out.report(text: "Separating vocals \(chunk + 1)/\(chunks)")
+                for step in 0..<chunks {
+                    out.report(text: "Separating vocals \(step + 1)/\(chunks)")
+                    // Start where the listener is, then wrap round to do the beginning.
+                    let chunk = (Int(startChunk) + step) % chunks
+                    if chunk == 0 && step > 0 {
+                        sum = [[Float]](repeating: [Float](repeating: 0, count: segment), count: 2)
+                        weight = [Float](repeating: 0, count: segment)
+                    }
                     try autoreleasepool {
                         let start = chunk * stride
                         let length = min(segment, frames - start)

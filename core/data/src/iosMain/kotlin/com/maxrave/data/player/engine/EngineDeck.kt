@@ -115,6 +115,8 @@ internal class DeckStream(
     /** AI-separated vocals for this track, interleaved stereo from frame 0; null if not prepared. */
     @Volatile var vocals: ShortArray? = null
 
+    @Volatile var videoId: String? = null
+
     @Volatile var producerDone = false
 
     /** Every frame was handed to the engine. */
@@ -281,6 +283,7 @@ internal class EngineDeck(
         stream.job =
             scope.launch {
                 try {
+                    stream.videoId = mediaId.toString()
                     stream.vocals = withContext(Dispatchers.Default) { com.maxrave.data.player.loadVocals(mediaId.toString()) }
                     feed(stream, source, index, positionMs.coerceAtLeast(0))
                 } catch (cancelled: CancellationException) {
@@ -370,13 +373,20 @@ internal class EngineDeck(
             val chunk = minOf(frames - done, p.maxFrames)
             val firstFrame = s.startFrame + s.ring.read
             val got = s.ring.read(p.left, p.right, chunk)
-            val vocals = s.vocals
-            p.aiVocals = vocals != null
-            if (vocals != null) {
+            // A saved track, or the one still being made for this song.
+            val saved = s.vocals
+            val live = if (saved == null) com.maxrave.data.player.IosVocalRemover.live?.takeIf { it.videoId == s.videoId } else null
+            val vocals = saved ?: live?.samples
+            // Until this stretch has been processed, the quick method stays on.
+            com.maxrave.data.player.IosVocalRemover.playingId = s.videoId
+            com.maxrave.data.player.IosVocalRemover.playingFrame = firstFrame
+            val covered =
+                if (saved != null) (firstFrame + got) * 2 <= saved.size else live?.covers(firstFrame * 2, got * 2) == true
+            p.aiVocals = covered
+            if (vocals != null && covered) {
                 val cut = (1f - com.maxrave.data.player.IosVocalLevel.value) / 32768f
                 for (i in 0 until got) {
                     val j = ((firstFrame + i) * 2).toInt()
-                    if (j + 1 >= vocals.size) break
                     p.left[i] -= vocals[j] * cut
                     p.right[i] -= vocals[j + 1] * cut
                 }

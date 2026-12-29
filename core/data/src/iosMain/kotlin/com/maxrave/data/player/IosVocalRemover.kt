@@ -23,6 +23,8 @@ import okio.buffer
 import okio.use
 import kotlin.concurrent.Volatile
 
+private const val STRIDE = 257_985 // frames between segment starts, as in the Swift code
+
 internal object IosVocalLevel {
     @Volatile var value = 1f
 }
@@ -36,6 +38,7 @@ interface VocalModelTest {
     fun start(
         inputPath: String,
         outputPath: String,
+        startChunk: Int,
         report: VocalTestReport,
     )
 }
@@ -54,9 +57,52 @@ internal fun loadVocals(videoId: String): ShortArray? {
     }
 }
 
+/** Vocals of the song being processed, filled as segments finish so it can be used while it plays. */
+internal class LiveVocals(
+    val videoId: String,
+    val samples: ShortArray,
+    /** Where processing began; the output file starts here and wraps round to the beginning. */
+    private val origin: Int,
+) {
+    /** How many entries of [samples] are ready. */
+    @Volatile var available = 0
+
+    /** Whether the [length] entries from [from] are all processed. */
+    fun covers(
+        from: Long,
+        length: Int,
+    ): Boolean = from + length <= samples.size && (from - origin + samples.size) % samples.size + length <= available
+
+    fun readFrom(path: Path) {
+        if (!fileSystem().exists(path)) return
+        fileSystem().openReadOnly(path).use { handle ->
+            val count = minOf((handle.size() / 2).toInt(), samples.size) - available
+            if (count <= 0) return
+            val bytes = ByteArray(count * 2)
+            var done = 0
+            while (done < bytes.size) {
+                val n = handle.read(available * 2L + done, bytes, done, bytes.size - done)
+                if (n < 0) return
+                done += n
+            }
+            for (i in 0 until count) {
+                samples[(origin + available + i) % samples.size] = ((bytes[i * 2].toInt() and 0xff) or (bytes[i * 2 + 1].toInt() shl 8)).toShort()
+            }
+            available += count
+        }
+    }
+}
+
 class IosVocalRemover : VocalRemover {
     companion object {
         var modelTest: VocalModelTest? = null
+
+        @Volatile internal var live: LiveVocals? = null
+
+        /** What the deck is playing right now, written by the audio thread. */
+        @Volatile internal var playingId: String? = null
+
+        @Volatile internal var playingFrame = 0L
 
         /** Set by the player: a streamed song's audio, read through the same cache that playback uses. */
         internal var streamSource: (suspend (String) -> AudioByteSource?)? = null
@@ -76,6 +122,7 @@ class IosVocalRemover : VocalRemover {
 
     override fun restore(videoId: String) {
         fileSystem().delete(vocalsPath(videoId), mustExist = false)
+        if (live?.videoId == videoId) live = null
         status.update { it - videoId }
     }
 
@@ -105,13 +152,26 @@ class IosVocalRemover : VocalRemover {
                         streamSource?.invoke(videoId) ?: error("this song's stream can't be processed, try downloading it")
                     }
                 decode(source, input)
+                fileSystem().delete(part, mustExist = false)
+                val entries = ((fileSystem().metadata(input).size ?: 0L) / 2).toInt()
+                // Begin a few seconds ahead of the listener, covering model loading and the first segment.
+                val ahead = if (playingId == videoId) playingFrame + 5 * ENGINE_SAMPLE_RATE else 0L
+                val startChunk = (ahead / STRIDE).toInt().coerceIn(0, maxOf(0, (entries / 2 - 1) / STRIDE))
+                val track = LiveVocals(videoId, ShortArray(entries), startChunk * STRIDE * 2)
+                live = track
                 model.start(
                     input.toString(),
                     part.toString(),
+                    startChunk,
                     object : VocalTestReport {
                         override fun report(text: String) {
+                            track.readFrom(part)
                             if (text == "DONE") {
-                                fileSystem().atomicMove(part, vocalsPath(videoId))
+                                // Saved from the start of the song, not in processing order.
+                                fileSystem().sink(vocalsPath(videoId)).buffer().use { sink ->
+                                    for (sample in track.samples) sink.writeShortLe(sample.toInt())
+                                }
+                                fileSystem().delete(part, mustExist = false)
                                 fileSystem().delete(input, mustExist = false)
                                 status.update { it - videoId }
                             } else {

@@ -1807,6 +1807,21 @@ fun NowPlayingBottomSheet(
                     val koin = org.koin.compose.getKoin()
                     val vocalRemover = remember { koin.getOrNull<com.maxrave.domain.mediaservice.handler.VocalRemover>() }
                     if (vocalRemover != null) {
+                        val (vibrate, setVibrate) = rememberBeatVibration()
+                        androidx.compose.foundation.layout.Row(
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.Text(
+                                text = "Vibrate to the bass",
+                                color = rememberSurfaceDarkColors().content,
+                                modifier = Modifier.padding(end = 16.dp),
+                            )
+                            androidx.compose.material3.Switch(
+                                checked = vibrate,
+                                onCheckedChange = setVibrate,
+                            )
+                        }
                         val videoId = uiState.songUIState.videoId
                         val progress by vocalRemover.status.collectAsState()
                         var restored by remember(videoId) { mutableStateOf(0) }

@@ -202,6 +202,13 @@ fun App(
 
     val sleepTimerState by viewModel.sleepTimerState.collectAsStateWithLifecycle()
     val nowPlayingData by viewModel.nowPlayingState.collectAsStateWithLifecycle()
+    val beatTimeline by viewModel.timeline.collectAsStateWithLifecycle()
+    val beatControls by viewModel.controllerState.collectAsStateWithLifecycle()
+    com.maxrave.simpmusic.ui.component.BeatVibrationEffect(
+        mediaId = nowPlayingData?.mediaItem?.mediaId,
+        positionMs = beatTimeline.current,
+        playing = beatControls.isPlaying,
+    )
     val updateData by viewModel.updateResponse.collectAsStateWithLifecycle()
     val intent by viewModel.intent.collectAsStateWithLifecycle()
     val showNotificationPermissionDialog by viewModel.showNotificationPermissionDialog.collectAsStateWithLifecycle()

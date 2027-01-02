@@ -19,6 +19,7 @@
 
 package com.maxrave.simpmusic
 
+import com.maxrave.common.Config
 import com.maxrave.simpmusic.ui.tips.TipLayer
 import com.maxrave.simpmusic.ui.tips.FeatureTipCoordinator
 import androidx.compose.animation.AnimatedVisibility
@@ -1086,7 +1087,7 @@ fun App(
                                 onClick = {
                                     shouldShowUpdateDialog = false
                                     viewModel.showedUpdateDialog = false
-                                    openUrl("https://simpmusic.org/download")
+                                    openUrl("${Config.UPDATE_SITE}/#download")
                                 },
                             ) {
                                 Text(

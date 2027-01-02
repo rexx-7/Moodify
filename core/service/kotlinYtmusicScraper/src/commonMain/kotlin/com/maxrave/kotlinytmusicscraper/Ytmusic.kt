@@ -20,6 +20,7 @@
 package com.maxrave.kotlinytmusicscraper
 
 import com.maxrave.domain.extension.now
+import com.maxrave.common.Config
 import com.maxrave.kotlinytmusicscraper.extractor.Extractor
 import com.maxrave.kotlinytmusicscraper.models.Context
 import com.maxrave.kotlinytmusicscraper.models.SongItem
@@ -922,7 +923,7 @@ class Ytmusic {
         }
 
     suspend fun checkForGithubReleaseUpdate() =
-        httpClient.get("https://api.github.com/repos/maxrave-dev/SimpMusic/releases/latest") {
+        httpClient.get("${Config.UPDATE_SITE}/update.json") {
             contentType(ContentType.Application.Json)
         }
 

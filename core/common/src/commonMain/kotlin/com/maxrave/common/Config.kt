@@ -32,6 +32,9 @@ object Config {
      * Anything else is our APK renamed and re-signed by someone. The last one is the vivo build
      * (vivoAndroidApp): vivo's Origin Island only follows packages on vivo's own list.
      */
+    // Your website, without a trailing slash.
+    const val UPDATE_SITE = "https://YOUR-SITE.example"
+
     val OFFICIAL_PACKAGE_NAMES =
         setOf(
             "com.maxrave.simpmusic",

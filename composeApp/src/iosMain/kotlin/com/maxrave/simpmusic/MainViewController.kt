@@ -19,6 +19,7 @@
 
 package com.maxrave.simpmusic
 
+import com.maxrave.simpmusic.viewModel.SharedViewModel
 import com.maxrave.ktorext.getEngine
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.compose.runtime.*
@@ -250,6 +251,11 @@ fun MainViewController(): platform.UIKit.UIViewController {
             preferencesReady = true
         }
         if (preferencesReady) {
+            // Android and Desktop check at launch too.
+            LaunchedEffect(Unit) {
+                val shared = getKoin().get<SharedViewModel>()
+                if (shared.shouldCheckForUpdate()) shared.checkForUpdate()
+            }
             App()
         } else {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
